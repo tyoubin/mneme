@@ -1,0 +1,37 @@
+# Replace photos.example.com and the release path as needed.
+
+photos.example.com {
+	root * /opt/mneme/artifacts/current
+	encode zstd gzip
+
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'"
+	}
+
+	@not_read not method GET HEAD
+	respond @not_read "Method Not Allowed" 405
+
+	@no_cache path /index/* /healthz.txt / /index.html /app.js /styles.css /favicon.svg
+	header @no_cache Cache-Control "no-cache"
+
+	@immutable path /thumb/* /video/*
+	header @immutable Cache-Control "private, max-age=2592000, immutable"
+
+	@originals path /files/*
+	header @originals Cache-Control "private, max-age=3600"
+
+	@download {
+		path /files/*
+		query download=1
+	}
+	header @download Content-Disposition "attachment"
+
+	file_server
+}

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131211" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Mneme — a lightweight, read-only photo archive for browsing and downloading original photos and videos.">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Photo Archive · Mneme</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#timeline">Skip to photo timeline</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="Photo archive home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4.5" width="18" height="15" rx="3"></rect>
+            <circle cx="8.2" cy="9.4" r="1.5"></circle>
+            <path d="M3.6 16.8l4.8-4.6a1.5 1.5 0 0 1 2.1 0l2.4 2.3 1.7-1.6a1.5 1.5 0 0 1 2.1 0l3.7 3.5"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Mneme</span>
+          <span class="brand-sub">Read-only media archive</span>
+        </span>
+      </a>
+
+      <div class="search-box" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.6-3.6"></path>
+        </svg>
+        <input id="search-input" type="search" inputmode="search" enterkeyhint="search" maxlength="200" placeholder="Search by filename or date, e.g. IMG_1234, 2024-05" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search by filename or date">
+        <button id="search-clear" class="icon-btn search-clear" type="button" aria-label="Clear search" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">PHOTO ARCHIVE</p>
+          <h1 id="hero-title">Your photos, ready to revisit.</h1>
+          <p class="hero-desc" id="hero-summary">Loading the archive index…</p>
+        </div>
+        <dl class="hero-stats" id="hero-stats" aria-label="Archive statistics">
+          <div class="stat">
+            <dt>All assets</dt>
+            <dd id="stat-assets">—</dd>
+          </div>
+          <div class="stat">
+            <dt>Photos</dt>
+            <dd id="stat-images">—</dd>
+          </div>
+          <div class="stat">
+            <dt>Videos</dt>
+            <dd id="stat-videos">—</dd>
+          </div>
+          <div class="stat">
+            <dt>Favorites</dt>
+            <dd id="stat-favorites">—</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="toolbar-wrap" id="toolbar-wrap">
+      <div class="toolbar" id="toolbar" role="region" aria-label="Filter and browse">
+        <div class="filter-group">
+          <label class="select-label" for="year-select">Year</label>
+          <div class="select-wrap">
+            <select id="year-select">
+              <option value="">All years</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-group">
+          <label class="select-label" for="month-select">Month</label>
+          <div class="select-wrap">
+            <select id="month-select">
+              <option value="">All months</option>
+              <option value="01">January</option>
+              <option value="02">February</option>
+              <option value="03">March</option>
+              <option value="04">April</option>
+              <option value="05">May</option>
+              <option value="06">June</option>
+              <option value="07">July</option>
+              <option value="08">August</option>
+              <option value="09">September</option>
+              <option value="10">October</option>
+              <option value="11">November</option>
+              <option value="12">December</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Media type">
+          <button class="seg-btn is-active" type="button" data-type="all" aria-pressed="true">All</button>
+          <button class="seg-btn" type="button" data-type="image" aria-pressed="false">Photos</button>
+          <button class="seg-btn" type="button" data-type="video" aria-pressed="false">Videos</button>
+        </div>
+
+        <button class="fav-toggle" id="fav-toggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20.4l-1.3-1.2C5.9 14.8 3 12.1 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 2 1.2-1.3 2.7-2 4.2-2C18.9 4 21 6.1 21 8.8c0 3.3-2.9 6-7.7 10.4L12 20.4z"></path>
+          </svg>
+          <span>Favorites only</span>
+        </button>
+
+        <button class="reset-btn" id="reset-filters" type="button" hidden>Reset filters</button>
+        <p class="result-info" id="result-info" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <section class="timeline" id="timeline" aria-label="Photo timeline">
+      <div id="timeline-sections"></div>
+      <div class="empty-state" id="timeline-empty" hidden>
+        <p class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.6-3.6M8.5 11h5"></path>
+          </svg>
+        </p>
+        <h3>No matching items</h3>
+        <p>Try another year, month, or media type, or reset the filters.</p>
+        <button class="pill-btn" id="empty-reset" type="button">Reset filters</button>
+      </div>
+    </section>
+
+    <section class="search-view" id="search-view" aria-label="Search results" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">SEARCH</p>
+          <h2 id="search-title">Search results</h2>
+        </div>
+        <p class="section-count" id="search-count" aria-live="polite"></p>
+      </div>
+      <div class="loading-state" id="search-loading" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        Loading the search index…
+      </div>
+      <div class="search-grid" id="search-grid"></div>
+      <div class="empty-state" id="search-empty" hidden>
+        <p class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.6-3.6M8.5 11h5"></path>
+          </svg>
+        </p>
+        <h3>No matching media found</h3>
+        <p>Try a filename fragment such as IMG_1234, a date such as 2024-05-12 or 2024-05, or the words "video" or "photo".</p>
+        <button class="pill-btn" id="search-empty-clear" type="button">Clear search</button>
+      </div>
+      <button class="pill-btn load-more" id="search-more" type="button" hidden>Load more</button>
+    </section>
+
+    <section class="fatal" id="fatal-error" role="alert" hidden>
+      <h2>Archive index could not be loaded</h2>
+      <p id="fatal-message">Unable to read the index file. Please try again.</p>
+      <button class="pill-btn pill-btn-primary" id="fatal-retry" type="button">Reload</button>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Mneme · Read-only photo archive · Data from an Immich backup</p>
+    <p id="footer-meta"></p>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
+    <div class="lightbox-backdrop" data-close="true"></div>
+    <div class="lightbox-panel" id="lightbox-panel" role="document">
+      <header class="lb-header">
+        <div class="lb-title-wrap">
+          <span class="lb-badge" id="lb-badge"></span>
+          <h2 class="lb-title" id="lb-title"></h2>
+        </div>
+        <div class="lb-actions">
+          <a class="btn btn-primary lb-download" id="lb-download" href="#" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"></path>
+            </svg>
+            <span id="lb-download-label">Download original</span>
+          </a>
+          <button class="icon-btn" id="lb-close" type="button" aria-label="Close preview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div class="lb-body">
+        <div class="lb-stage" id="lb-stage">
+          <div class="lb-media" id="lb-media"></div>
+          <button class="lb-nav lb-prev" id="lb-prev" type="button" aria-label="Previous">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 5.5L8 12l6.5 6.5"></path>
+            </svg>
+          </button>
+          <button class="lb-nav lb-next" id="lb-next" type="button" aria-label="Next">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.5 5.5L16 12l-6.5 6.5"></path>
+            </svg>
+          </button>
+        </div>
+        <aside class="lb-info" id="lb-info" aria-label="Media information"></aside>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript>
+    <div class="noscript">JavaScript is required to browse the photo archive.</div>
+  </noscript>
+</body>
+</html>

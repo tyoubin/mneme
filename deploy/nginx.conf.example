@@ -1,0 +1,67 @@
+# Mneme — Nginx server configuration example.
+#
+# Include this file inside the http {} context (for example, in conf.d/).
+# Replace the domain, TLS certificate paths, and root as needed.
+# If Nginx is behind a TLS-terminating reverse proxy, listen on loopback HTTP
+# instead (e.g. `listen 127.0.0.1:8787;`) and preserve the Host header there.
+
+# Cache policy by URL prefix. HTML, JS, CSS, index JSON and healthz default
+# to no-cache; thumbnails/videos are private long-lived; originals private 1h.
+map $uri $mneme_cache_control {
+    default "no-cache";
+    ~^/thumb/ "private, max-age=2592000, immutable";
+    ~^/video/ "private, max-age=2592000, immutable";
+    ~^/files/ "private, max-age=3600";
+}
+
+# Attachment header only for /files/...?download=1.
+map "$uri|$arg_download" $mneme_disposition {
+    default "";
+    ~^/files/[^|]*\|1$ "attachment";
+}
+
+server {
+    listen 443 ssl;
+    server_name photos.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/photos.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/photos.example.com/privkey.pem;
+
+    root /opt/mneme/artifacts/current;
+    index index.html;
+    autoindex off;
+    disable_symlinks off;
+
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 405;
+    }
+
+    gzip on;
+    gzip_vary on;
+    gzip_types application/json application/javascript text/css image/svg+xml text/plain;
+
+    # Nginx omits add_header fields whose value is empty.
+    add_header Cache-Control $mneme_cache_control always;
+    add_header Content-Disposition $mneme_disposition always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Cross-Origin-Resource-Policy "same-origin" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'" always;
+
+    location = / {
+        try_files /index.html =404;
+    }
+
+    # No directory listings or directory redirects.
+    location ~ /$ {
+        return 404;
+    }
+
+    location / {
+        try_files $uri =404;
+    }
+}
