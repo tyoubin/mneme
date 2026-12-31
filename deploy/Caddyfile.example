@@ -18,14 +18,28 @@ photos.example.com {
 	@not_read not method GET HEAD
 	respond @not_read "Method Not Allowed" 405
 
+	# Keep browsers on private caching while allowing only Cloudflare's edge
+	# (via Cloudflare-CDN-Cache-Control) to store shared copies of derivatives.
+	# Never cache the index JSON, app shell or original files at the edge.
 	@no_cache path /index/* /healthz.txt / /index.html /app.js /styles.css /favicon.svg
-	header @no_cache Cache-Control "no-cache"
+	header @no_cache {
+		Cache-Control "private, no-cache"
+		Cloudflare-CDN-Cache-Control "no-store"
+	}
 
+	# UUID paths are stable, but thumbnails may be regenerated in place: keep
+	# edge TTL finite unless the exporter adds content hashes to these URLs.
 	@immutable path /thumb/* /video/*
-	header @immutable Cache-Control "private, max-age=2592000, immutable"
+	header @immutable {
+		Cache-Control "private, max-age=3600"
+		Cloudflare-CDN-Cache-Control "public, max-age=2592000, immutable"
+	}
 
 	@originals path /files/*
-	header @originals Cache-Control "private, max-age=3600"
+	header @originals {
+		Cache-Control "private, max-age=3600"
+		Cloudflare-CDN-Cache-Control "no-store"
+	}
 
 	@download {
 		path /files/*

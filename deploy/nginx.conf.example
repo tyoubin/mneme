@@ -5,13 +5,24 @@
 # If Nginx is behind a TLS-terminating reverse proxy, listen on loopback HTTP
 # instead (e.g. `listen 127.0.0.1:8787;`) and preserve the Host header there.
 
-# Cache policy by URL prefix. HTML, JS, CSS, index JSON and healthz default
-# to no-cache; thumbnails/videos are private long-lived; originals private 1h.
+# Cache policy by URL prefix. Browser caches stay private; only thumbnails and
+# transcoded videos are shared with Cloudflare's edge via the
+# Cloudflare-CDN-Cache-Control header (which Cloudflare strips before replying).
+# Index JSON, app shell, healthz and original files are never cached at the edge.
 map $uri $mneme_cache_control {
-    default "no-cache";
-    ~^/thumb/ "private, max-age=2592000, immutable";
-    ~^/video/ "private, max-age=2592000, immutable";
+    default "private, no-cache";
+    ~^/thumb/ "private, max-age=3600";
+    ~^/video/ "private, max-age=3600";
     ~^/files/ "private, max-age=3600";
+}
+
+# UUID paths are stable, but thumbnails may be regenerated in place: keep the
+# edge TTL finite unless the exporter adds content hashes to these URLs.
+map $uri $mneme_cdn_cache_control {
+    default "no-store";
+    ~^/thumb/ "public, max-age=2592000, immutable";
+    ~^/video/ "public, max-age=2592000, immutable";
+    ~^/files/ "no-store";
 }
 
 # Attachment header only for /files/...?download=1.
@@ -42,6 +53,7 @@ server {
 
     # Nginx omits add_header fields whose value is empty.
     add_header Cache-Control $mneme_cache_control always;
+    add_header Cloudflare-CDN-Cache-Control $mneme_cdn_cache_control always;
     add_header Content-Disposition $mneme_disposition always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "DENY" always;
